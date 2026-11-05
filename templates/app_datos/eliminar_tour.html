@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Expedición - EcoRutas Chile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow border-0 p-4 text-center">
+            <h3 class="text-danger fw-bold mb-3">¿Estás seguro de dar de baja este tour?</h3>
+            <p class="text-muted">Vas a desactivar la expedición: <strong>{{ tour.titulo }}</strong> (Código: {{ tour.codigo }})</p>
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger w-100 mb-2">Sí, dar de baja</button>
+                <a href="{% url 'catalogo' %}" class="btn btn-secondary w-100">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

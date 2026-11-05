@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión - EcoRutas Chile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow border-0 p-4">
+            <h2 class="text-success fw-bold text-center mb-4">Iniciar Sesión</h2>
+            <form method="POST">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <div class="d-grid mt-3">
+                    <button type="submit" class="btn btn-success">Ingresar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

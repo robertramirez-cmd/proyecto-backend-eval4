@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Canasta de Excursiones - EcoRutas Chile{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="text-success fw-bold">Tu Itinerario de Viaje</h1>
+        <p class="text-muted">Revisa las expediciones seleccionadas en tu canasta temporal.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {% if carrito %}
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead class="table-success">
+                    <tr>
+                        <th>Expedición</th>
+                        <th>Tarifa Unit.</th>
+                        <th>Cantidad (Personas)</th>
+                        <th>Subtotal</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pk, item in carrito.items %}
+                    <tr>
+                        <td class="fw-bold">{{ item.titulo }}</td>
+                        <td>${|floatformat:0 item.tarifa }}</td>
+                        <td>{{ item.cantidad }}</td>
+                        <td class="text-success fw-bold">${% widthratio item.tarifa 1 item.cantidad %}</td>
+                        <td>
+                            <a href="{% url 'eliminar_del_carrito' pk %}" class="btn btn-sm btn-danger">Quitar</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card shadow-sm border-0 p-4 mt-4 text-end">
+            <h3 class="text-dark">Total General: <span class="text-success fw-bold">${{ total_general|floatformat:0 }}</span></h3>
+            <div class="mt-3">
+                <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary me-2">Seguir Explorando</a>
+                <button class="btn btn-success" onclick="alert('¡Simulación de reserva completada con éxito!')">Confirmar Reserva</button>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning text-center" role="alert">
+            Tu canasta de excursiones está vacía. ¡Explora el catálogo y añade rutas!
+        </div>
+        <div class="text-center mt-3">
+            <a href="{% url 'catalogo' %}" class="btn btn-success">Ir al Catálogo</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
