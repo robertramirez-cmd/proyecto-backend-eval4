@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load clp %}
 
 {% block title %}Canasta de Excursiones - EcoRutas Chile{% endblock %}
 
@@ -28,9 +29,9 @@
                     {% for pk, item in carrito.items %}
                     <tr>
                         <td class="fw-bold">{{ item.titulo }}</td>
-                        <td>${|floatformat:0 item.tarifa }}</td>
+                        <td>${{ item.tarifa|clp }}</td>
                         <td>{{ item.cantidad }}</td>
-                        <td class="text-success fw-bold">${% widthratio item.tarifa 1 item.cantidad %}</td>
+                        <td class="text-success fw-bold">${{ item.subtotal|clp }}</td>
                         <td>
                             <a href="{% url 'eliminar_del_carrito' pk %}" class="btn btn-sm btn-danger">Quitar</a>
                         </td>
@@ -40,7 +41,7 @@
             </table>
         </div>
         <div class="card shadow-sm border-0 p-4 mt-4 text-end">
-            <h3 class="text-dark">Total General: <span class="text-success fw-bold">${{ total_general|floatformat:0 }}</span></h3>
+            <h3 class="text-dark">Total General: <span class="text-success fw-bold">${{ total_general|clp }}</span></h3>
             <div class="mt-3">
                 <a href="{% url 'catalogo' %}" class="btn btn-outline-secondary me-2">Seguir Explorando</a>
                 <button class="btn btn-success" onclick="alert('¡Simulación de reserva completada con éxito!')">Confirmar Reserva</button>

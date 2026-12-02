@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load clp %}
 
 {% block title %}{{ tour.titulo }} - EcoRutas Chile{% endblock %}
 
@@ -20,7 +21,7 @@
                 <div class="row mb-4">
                     <div class="col-6">
                         <p class="mb-1 text-muted">Tarifa por Persona:</p>
-                        <h4 class="text-success fw-bold">${{ tour.tarifa_persona|floatformat:0 }}</h4>
+                        <h4 class="text-success fw-bold">${{ tour.tarifa_persona|clp }}</h4>
                     </div>
                     <div class="col-6">
                         <p class="mb-1 text-muted">Cupos Disponibles:</p>
