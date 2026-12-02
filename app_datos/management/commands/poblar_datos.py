@@ -1,9 +1,9 @@
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission, User
 from app_datos.models import RegionTuristica, TourExpedicion
 
 class Command(BaseCommand):
-    help = 'Pobla la base de datos con regiones, tours y usuarios iniciales para la evaluación.'
+    help = 'Pobla la base de datos con regiones, tours, usuarios y grupos para la evaluación.'
 
     def handle(self, *args, **kwargs):
         self.stdout.write("Iniciando carga de datos iniciales...")
@@ -11,8 +11,22 @@ class Command(BaseCommand):
         if not User.objects.filter(username='admin').exists():
             User.objects.create_superuser('admin', 'admin@ecorutas.cl', 'admin123')
 
-        if not User.objects.filter(username='operador').exists():
-            User.objects.create_user('operador', 'operador@ecorutas.cl', 'op123456', is_staff=True)
+        grupo, _ = Group.objects.get_or_create(name='Operador')
+        permisos = Permission.objects.filter(
+            content_type__app_label='app_datos',
+            codename__in=['view_regionturistica', 'view_tourexpedicion']
+        )
+        grupo.permissions.set(permisos)
+
+        operador, _ = User.objects.get_or_create(
+            username='operador',
+            defaults={'email': 'operador@ecorutas.cl'}
+        )
+        operador.set_password('op123456')
+        operador.is_staff = False
+        operador.is_superuser = False
+        operador.save()
+        operador.groups.set([grupo])
 
         regiones_data = [
             ("Zona Norte", "Desiertos, cielos prístinos y salares altiplánicos.", "Desértico"),
