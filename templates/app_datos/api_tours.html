@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+
+{% block title %}API de Tours - EcoRutas Chile{% endblock %}
+
+{% block content %}
+<style>
+    .api-hero {
+        background: linear-gradient(135deg, #198754 0%, #0f5132 100%);
+        border-radius: 1rem;
+        color: #fff;
+    }
+    .api-login-card {
+        border-radius: 1rem;
+    }
+    .api-table thead th {
+        color: #6c757d;
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .api-table td {
+        vertical-align: middle;
+    }
+</style>
+
+<div id="vistaAcceso">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-xl-5">
+            <div class="card border-0 shadow-lg api-login-card">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <span class="badge bg-success-subtle text-success fw-semibold mb-3">Integración JWT</span>
+                        <h1 class="h3 fw-bold mb-2">Acceso a la API</h1>
+                        <p class="text-muted mb-0">Ingresa con tu usuario para administrar las expediciones.</p>
+                    </div>
+
+                    <form id="formLogin">
+                        <div class="mb-3">
+                            <label for="usuario" class="form-label fw-semibold">Usuario</label>
+                            <input type="text" id="usuario" class="form-control form-control-lg" value="admin" autocomplete="username" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="clave" class="form-label fw-semibold">Contraseña</label>
+                            <input type="password" id="clave" class="form-control form-control-lg" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
+                        </div>
+                        <div id="mensajeLogin"></div>
+                        <button type="submit" id="btnConectar" class="btn btn-success btn-lg w-100">Ingresar a la API</button>
+                    </form>
+
+                    <div class="bg-light rounded-3 p-3 mt-4">
+                        <div class="small text-uppercase text-muted fw-semibold mb-2">Credenciales de prueba</div>
+                        <div class="d-flex justify-content-between small">
+                            <span>Administrador</span>
+                            <code>admin / admin123</code>
+                        </div>
+                        <div class="d-flex justify-content-between small mt-1">
+                            <span>Operador</span>
+                            <code>operador / op123456</code>
+                        </div>
+                        <p class="small text-muted mb-0 mt-2">El operador solo puede consultar. El administrador puede crear, editar y eliminar.</p>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a href="{% url 'login' %}" class="small text-decoration-none me-3">Acceso clientes</a>
+                        <a href="{% url 'catalogo' %}" class="small text-decoration-none me-3">Volver al catálogo</a>
+                        <a href="/admin/" class="small text-decoration-none" target="_blank">Gestionar usuarios</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="vistaPanel" class="d-none">
+    <div class="api-hero p-4 p-md-5 mb-4 shadow-sm">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <span class="badge bg-light text-success fw-semibold mb-2">API REST · JWT</span>
+                <h1 class="display-6 fw-bold mb-1">Gestión de Expediciones</h1>
+                <p class="mb-0 text-white-50">Administra el catálogo consumiendo los endpoints de la API.</p>
+            </div>
+            <div class="text-md-end">
+                <div class="small text-white-50">Sesión activa</div>
+                <div id="usuarioActivo" class="fs-5 fw-bold"></div>
+                <button type="button" id="btnSalir" class="btn btn-outline-light btn-sm mt-2">Cerrar Sesión</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Expediciones</div>
+                        <div id="statTours" class="fs-3 fw-bold text-success">0</div>
+                    </div>
+                    <span class="badge bg-success-subtle text-success">GET</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Regiones</div>
+                        <div id="statRegiones" class="fs-3 fw-bold text-primary">0</div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary">GET</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Disponibles</div>
+                        <div id="statDisponibles" class="fs-3 fw-bold text-warning">0</div>
+                    </div>
+                    <span class="badge bg-warning-subtle text-warning">JWT</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 id="tituloFormulario" class="h5 fw-bold mb-0">Nueva Expedición</h2>
+                        <span id="badgeMetodo" class="badge bg-success">POST</span>
+                    </div>
+                    <form id="formTour" class="row g-3">
+                        <input type="hidden" id="tourId">
+                        <div class="col-12">
+                            <label for="codigo" class="form-label fw-semibold">Código</label>
+                            <input type="text" id="codigo" class="form-control" placeholder="Ej: NOR-03" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="titulo" class="form-label fw-semibold">Título</label>
+                            <input type="text" id="titulo" class="form-control" placeholder="Nombre de la expedición" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="region" class="form-label fw-semibold">Región</label>
+                            <select id="region" class="form-select" required>
+                                <option value="">Seleccione una región</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="estado" class="form-label fw-semibold">Estado</label>
+                            <select id="estado" class="form-select">
+                                <option value="DISPONIBLE">Disponible</option>
+                                <option value="SUSPENDIDO">Suspendido Temporalmente</option>
+                                <option value="AGOTADO">Cupos Agotados</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="tarifa_persona" class="form-label fw-semibold">Tarifa por Persona</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" id="tarifa_persona" class="form-control" min="0" step="1" required>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="cupos_disponibles" class="form-label fw-semibold">Cupos Disponibles</label>
+                            <input type="number" id="cupos_disponibles" class="form-control" min="0" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="descripcion" class="form-label fw-semibold">Descripción</label>
+                            <textarea id="descripcion" class="form-control" rows="3" placeholder="Detalles de la ruta..." required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input type="checkbox" id="activo" class="form-check-input" checked>
+                                <label class="form-check-label" for="activo">Expedición activa</label>
+                            </div>
+                        </div>
+                        <div class="col-12 d-grid gap-2">
+                            <button type="submit" id="btnGuardar" class="btn btn-success">Guardar Expedición</button>
+                            <button type="button" id="btnCancelar" class="btn btn-outline-secondary d-none">Cancelar Edición</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">Expediciones Registradas</h2>
+                            <p class="text-muted small mb-0">Datos obtenidos desde <code>/api/tours/</code></p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="buscar" class="form-control form-control-sm" placeholder="Buscar expedición...">
+                            <button type="button" id="btnRecargar" class="btn btn-outline-success btn-sm text-nowrap">Recargar</button>
+                        </div>
+                    </div>
+                    <div id="mensaje"></div>
+                    <div class="table-responsive">
+                        <table class="table api-table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Expedición</th>
+                                    <th>Tarifa</th>
+                                    <th>Cupos</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaTours">
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">Cargando expediciones...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = '/api';
+let token = '';
+let toursCache = [];
+let regionesCache = [];
+
+function mostrarMensaje(texto, tipo) {
+    const contenedor = document.getElementById('mensaje');
+    contenedor.innerHTML = '<div class="alert alert-' + tipo + ' py-2 mb-3">' + texto + '</div>';
+    window.setTimeout(() => { contenedor.innerHTML = ''; }, 4500);
+}
+
+function mostrarMensajeLogin(texto, tipo) {
+    const contenedor = document.getElementById('mensajeLogin');
+    contenedor.innerHTML = '<div class="alert alert-' + tipo + ' py-2 mb-3">' + texto + '</div>';
+    window.setTimeout(() => { contenedor.innerHTML = ''; }, 4500);
+}
+
+async function obtenerError(respuesta) {
+    const datos = await respuesta.json().catch(() => ({}));
+    if (datos.detail) {
+        return datos.detail;
+    }
+    const errores = Object.entries(datos).map(([campo, valor]) => campo + ': ' + valor);
+    return errores.length ? errores.join(' | ') : 'Ocurrió un error inesperado.';
+}
+
+async function solicitar(ruta, opciones = {}) {
+    const cabeceras = Object.assign({ 'Content-Type': 'application/json' }, opciones.headers || {});
+    if (token) {
+        cabeceras.Authorization = 'Bearer ' + token;
+    }
+    const respuesta = await fetch(API + ruta, Object.assign({}, opciones, { headers: cabeceras }));
+    if (respuesta.status === 401) {
+        cerrarSesion();
+        mostrarMensajeLogin('La sesión expiró. Vuelve a ingresar.', 'warning');
+        throw new Error('La sesión expiró. Vuelve a ingresar.');
+    }
+    if (respuesta.status === 403) {
+        throw new Error('Tu usuario no tiene permisos para realizar esta acción.');
+    }
+    if (!respuesta.ok) {
+        throw new Error(await obtenerError(respuesta));
+    }
+    if (respuesta.status === 204) {
+        return null;
+    }
+    return respuesta.json();
+}
+
+async function cargarRegiones() {
+    const datos = await solicitar('/regiones/');
+    regionesCache = Array.isArray(datos) ? datos : datos.results;
+    const select = document.getElementById('region');
+    select.innerHTML = '<option value="">Seleccione una región</option>';
+    regionesCache.forEach(region => {
+        const opcion = document.createElement('option');
+        opcion.value = region.id;
+        opcion.textContent = region.nombre;
+        select.appendChild(opcion);
+    });
+    document.getElementById('statRegiones').textContent = regionesCache.length;
+}
+
+async function cargarTours() {
+    const datos = await solicitar('/tours/');
+    toursCache = Array.isArray(datos) ? datos : datos.results;
+    actualizarEstadisticas();
+    renderTours(toursCache);
+}
+
+function actualizarEstadisticas() {
+    document.getElementById('statTours').textContent = toursCache.length;
+    document.getElementById('statDisponibles').textContent = toursCache.filter(tour => tour.estado === 'DISPONIBLE' && tour.activo).length;
+}
+
+function renderTours(lista) {
+    const cuerpo = document.getElementById('tablaTours');
+    cuerpo.innerHTML = '';
+
+    if (!lista.length) {
+        cuerpo.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron expediciones.</td></tr>';
+        return;
+    }
+
+    lista.forEach(tour => {
+        const color = tour.estado === 'DISPONIBLE' ? 'success' : (tour.estado === 'SUSPENDIDO' ? 'warning' : 'secondary');
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+            <td><span class="fw-semibold">${tour.codigo}</span></td>
+            <td>
+                <div class="fw-semibold">${tour.titulo}</div>
+                <div class="small text-muted">${tour.region_nombre}</div>
+            </td>
+            <td>$${Number(tour.tarifa_persona).toLocaleString('es-CL')}</td>
+            <td>${tour.cupos_disponibles}</td>
+            <td><span class="badge bg-${color}-subtle text-${color}">${tour.estado_display}</span></td>
+            <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-editar="${tour.id}">Editar</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-eliminar="${tour.id}">Eliminar</button>
+            </td>
+        `;
+        cuerpo.appendChild(fila);
+    });
+
+    cuerpo.querySelectorAll('[data-editar]').forEach(boton => {
+        boton.addEventListener('click', () => prepararEdicion(Number(boton.dataset.editar)));
+    });
+
+    cuerpo.querySelectorAll('[data-eliminar]').forEach(boton => {
+        boton.addEventListener('click', () => eliminarTour(Number(boton.dataset.eliminar)));
+    });
+}
+
+function prepararEdicion(id) {
+    const tour = toursCache.find(item => item.id === id);
+    if (!tour) {
+        return;
+    }
+    document.getElementById('tourId').value = tour.id;
+    document.getElementById('codigo').value = tour.codigo;
+    document.getElementById('titulo').value = tour.titulo;
+    document.getElementById('region').value = tour.region;
+    document.getElementById('descripcion').value = tour.descripcion;
+    document.getElementById('tarifa_persona').value = tour.tarifa_persona;
+    document.getElementById('cupos_disponibles').value = tour.cupos_disponibles;
+    document.getElementById('estado').value = tour.estado;
+    document.getElementById('activo').checked = tour.activo;
+    document.getElementById('tituloFormulario').textContent = 'Editar Expedición';
+    document.getElementById('btnGuardar').textContent = 'Actualizar Expedición';
+    document.getElementById('badgeMetodo').textContent = 'PUT';
+    document.getElementById('badgeMetodo').className = 'badge bg-primary';
+    document.getElementById('btnCancelar').classList.remove('d-none');
+    document.getElementById('formTour').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function limpiarFormulario() {
+    document.getElementById('formTour').reset();
+    document.getElementById('tourId').value = '';
+    document.getElementById('tituloFormulario').textContent = 'Nueva Expedición';
+    document.getElementById('btnGuardar').textContent = 'Guardar Expedición';
+    document.getElementById('badgeMetodo').textContent = 'POST';
+    document.getElementById('badgeMetodo').className = 'badge bg-success';
+    document.getElementById('btnCancelar').classList.add('d-none');
+}
+
+function cerrarSesion() {
+    token = '';
+    toursCache = [];
+    regionesCache = [];
+    document.getElementById('vistaPanel').classList.add('d-none');
+    document.getElementById('vistaAcceso').classList.remove('d-none');
+    document.getElementById('usuarioActivo').textContent = '';
+    document.getElementById('tablaTours').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Inicia sesión para consultar la API.</td></tr>';
+    document.getElementById('mensaje').innerHTML = '';
+    document.getElementById('buscar').value = '';
+    document.getElementById('formTour').reset();
+    document.getElementById('tourId').value = '';
+    document.getElementById('tituloFormulario').textContent = 'Nueva Expedición';
+    document.getElementById('btnGuardar').textContent = 'Guardar Expedición';
+    document.getElementById('badgeMetodo').textContent = 'POST';
+    document.getElementById('badgeMetodo').className = 'badge bg-success';
+    document.getElementById('btnCancelar').classList.add('d-none');
+    document.getElementById('statTours').textContent = '0';
+    document.getElementById('statRegiones').textContent = '0';
+    document.getElementById('statDisponibles').textContent = '0';
+}
+
+async function eliminarTour(id) {
+    if (!confirm('¿Estás seguro de eliminar esta expedición?')) {
+        return;
+    }
+    try {
+        await solicitar('/tours/' + id + '/', { method: 'DELETE' });
+        mostrarMensaje('Expedición eliminada correctamente.', 'success');
+        await cargarTours();
+    } catch (error) {
+        mostrarMensaje(error.message, 'danger');
+    }
+}
+
+document.getElementById('formLogin').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const usuario = document.getElementById('usuario').value.trim();
+    const clave = document.getElementById('clave').value;
+    const boton = document.getElementById('btnConectar');
+    const textoOriginal = boton.innerHTML;
+    boton.disabled = true;
+    boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Conectando...';
+    try {
+        const respuesta = await fetch(API + '/token/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: usuario, password: clave })
+        });
+        if (!respuesta.ok) {
+            throw new Error('Usuario o contraseña incorrectos.');
+        }
+        const datos = await respuesta.json();
+        token = datos.access;
+        document.getElementById('usuarioActivo').textContent = usuario;
+        document.getElementById('vistaAcceso').classList.add('d-none');
+        document.getElementById('vistaPanel').classList.remove('d-none');
+        document.getElementById('clave').value = '';
+        await cargarRegiones();
+        await cargarTours();
+        mostrarMensaje('Sesión iniciada correctamente.', 'success');
+    } catch (error) {
+        mostrarMensajeLogin(error.message, 'danger');
+    } finally {
+        boton.disabled = false;
+        boton.innerHTML = textoOriginal;
+    }
+});
+
+document.getElementById('formTour').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const id = document.getElementById('tourId').value;
+    const datos = {
+        codigo: document.getElementById('codigo').value.trim(),
+        titulo: document.getElementById('titulo').value.trim(),
+        region: document.getElementById('region').value,
+        descripcion: document.getElementById('descripcion').value.trim(),
+        tarifa_persona: document.getElementById('tarifa_persona').value,
+        cupos_disponibles: document.getElementById('cupos_disponibles').value,
+        estado: document.getElementById('estado').value,
+        activo: document.getElementById('activo').checked
+    };
+    try {
+        if (id) {
+            await solicitar('/tours/' + id + '/', { method: 'PUT', body: JSON.stringify(datos) });
+            mostrarMensaje('Expedición actualizada correctamente.', 'success');
+        } else {
+            await solicitar('/tours/', { method: 'POST', body: JSON.stringify(datos) });
+            mostrarMensaje('Expedición creada correctamente.', 'success');
+        }
+        limpiarFormulario();
+        await cargarTours();
+    } catch (error) {
+        mostrarMensaje(error.message, 'danger');
+    }
+});
+
+document.getElementById('buscar').addEventListener('input', (evento) => {
+    const termino = evento.target.value.trim().toLowerCase();
+    if (!termino) {
+        renderTours(toursCache);
+        return;
+    }
+    const filtrados = toursCache.filter(tour => {
+        const texto = [tour.codigo, tour.titulo, tour.region_nombre, tour.estado_display].join(' ').toLowerCase();
+        return texto.includes(termino);
+    });
+    renderTours(filtrados);
+});
+
+document.getElementById('btnCancelar').addEventListener('click', limpiarFormulario);
+
+document.getElementById('btnSalir').addEventListener('click', () => {
+    cerrarSesion();
+    mostrarMensajeLogin('Sesión cerrada correctamente.', 'info');
+});
+
+document.getElementById('btnRecargar').addEventListener('click', async () => {
+    try {
+        await cargarTours();
+        mostrarMensaje('Listado actualizado desde la API.', 'success');
+    } catch (error) {
+        mostrarMensaje(error.message, 'danger');
+    }
+});
+</script>
+{% endblock %}

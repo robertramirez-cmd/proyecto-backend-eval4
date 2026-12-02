@@ -23,6 +23,9 @@
                         <a class="nav-link" href="{% url 'crear_tour' %}">Nuevo Tour</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'api_tours' %}">API Tours</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link btn btn-outline-light text-dark bg-white btn-sm px-3 ms-2 me-2" href="{% url 'ver_carrito' %}">
                             🛒 Canasta <span class="badge bg-success">{% if request.session.carrito %}{{ request.session.carrito|length }}{% else %}0{% endif %}</span>
                         </a>

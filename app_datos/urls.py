@@ -12,4 +12,5 @@ urlpatterns = [
     path('carrito/eliminar/<int:pk>/', views.eliminar_del_carrito, name='eliminar_del_carrito'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path('api-frontend/', views.api_tours_view, name='api_tours'),
 ]
