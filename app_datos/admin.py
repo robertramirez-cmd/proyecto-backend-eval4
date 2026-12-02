@@ -1,7 +1,4 @@
 from django.contrib import admin
-
-# Register your models here.
-from django.contrib import admin
 from .models import RegionTuristica, TourExpedicion
 
 admin.site.site_header = 'EcoRutas Chile - Panel de Control'
